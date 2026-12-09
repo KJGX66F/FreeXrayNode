@@ -6,7 +6,7 @@ const net = require('net');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const { ensureXray, BIN_DIR } = require('./scripts/download-xray');
+const { ensureXray, getBinDir } = require('./scripts/download-xray');
 const { HOME_PAGE } = require('./home');
 
 const UUID = (process.env.UUID || process.env.U || process.env.u || '').trim();
@@ -40,8 +40,9 @@ function writeConfig() {
     ],
     outbounds: [{ protocol: 'freedom', tag: 'direct' }],
   };
-  const file = path.join(BIN_DIR, 'config.json');
-  fs.mkdirSync(BIN_DIR, { recursive: true });
+  const binDir = getBinDir();
+  const file = path.join(binDir, 'config.json');
+  fs.mkdirSync(binDir, { recursive: true });
   fs.writeFileSync(file, JSON.stringify(config, null, 2));
   return file;
 }
@@ -52,17 +53,23 @@ let stableTimer = null;
 
 function startXray(bin, configFile) {
   xrayProc = spawn(bin, ['run', '-c', configFile], {
-    cwd: BIN_DIR,
+    cwd: getBinDir(),
     stdio: ['ignore', 'inherit', 'inherit'],
   });
   console.log('[xray] started, pid', xrayProc.pid);
   stableTimer = setTimeout(() => { restartDelay = 1000; }, 60000);
-  xrayProc.on('exit', (code, signal) => {
+  let restarting = false;
+  const scheduleRestart = (why) => {
+    if (restarting) return;
+    restarting = true;
     clearTimeout(stableTimer);
-    console.warn(`[xray] exited (code=${code} signal=${signal}), restarting in ${restartDelay}ms`);
+    console.warn(`[xray] ${why}, restarting in ${restartDelay}ms`);
     setTimeout(() => startXray(bin, configFile), restartDelay);
     restartDelay = Math.min(restartDelay * 2, 30000);
-  });
+  };
+  // spawn 失败（如目录 noexec）只触发 error 不触发 exit，必须单独处理，否则外壳崩溃
+  xrayProc.on('error', (e) => scheduleRestart(`spawn failed: ${e.message}`));
+  xrayProc.on('exit', (code, signal) => scheduleRestart(`exited (code=${code} signal=${signal})`));
 }
 
 function vlessLink(host) {

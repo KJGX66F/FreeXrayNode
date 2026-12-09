@@ -6,11 +6,47 @@ const path = require('path');
 const https = require('https');
 const crypto = require('crypto');
 const zlib = require('zlib');
+const { spawnSync } = require('child_process');
 
 const XRAY_VERSION = 'v26.11.9';
-// Enzonic 等平台运行时文件系统只读，内核和配置必须放临时目录
-const BIN_DIR = path.join(os.tmpdir(), 'freexraynode-xray');
-const BIN = path.join(BIN_DIR, 'xray');
+
+// 平台差异很大：有的项目目录只读（Enzonic），有的 /tmp 是 noexec 不能执行二进制。
+// 逐个探测候选目录，选第一个「可写且可执行」的。
+let cachedBinDir = null;
+function probeDir(dir) {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const probe = path.join(dir, '.exec-probe.sh');
+    fs.writeFileSync(probe, '#!/bin/sh\nexit 0\n');
+    fs.chmodSync(probe, 0o755);
+    const r = spawnSync(probe, [], { timeout: 5000 });
+    fs.unlinkSync(probe);
+    return !r.error && r.status === 0;
+  } catch {
+    return false;
+  }
+}
+function getBinDir() {
+  if (cachedBinDir) return cachedBinDir;
+  const candidates = [
+    path.join(process.cwd(), 'xray'),
+    process.env.HOME ? path.join(process.env.HOME, '.cache', 'freexraynode-xray') : null,
+    '/dev/shm/freexraynode-xray',
+    path.join(os.tmpdir(), 'freexraynode-xray'),
+    '/var/tmp/freexraynode-xray',
+  ].filter(Boolean);
+  for (const dir of candidates) {
+    if (probeDir(dir)) {
+      cachedBinDir = dir;
+      console.log('[xray] using dir', dir);
+      return dir;
+    }
+  }
+  // 全部探测失败也返回临时目录，让上层报错信息更具体
+  cachedBinDir = path.join(os.tmpdir(), 'freexraynode-xray');
+  fs.mkdirSync(cachedBinDir, { recursive: true });
+  return cachedBinDir;
+}
 
 function assetName() {
   if (process.arch === 'arm64') return 'Xray-linux-arm64-v8a.zip';
@@ -70,7 +106,7 @@ function extractZip(buf, wanted) {
   return out;
 }
 
-async function downloadOnce() {
+async function downloadOnce(binDir) {
   const asset = assetName();
   const base = `https://github.com/XTLS/Xray-core/releases/download/${XRAY_VERSION}`;
   const zip = await get(`${base}/${asset}`);
@@ -90,22 +126,24 @@ async function downloadOnce() {
   }
   const files = extractZip(zip, ['xray', 'geoip.dat', 'geosite.dat']);
   if (!files.xray) throw new Error('xray binary not found in zip');
-  fs.mkdirSync(BIN_DIR, { recursive: true });
+  fs.mkdirSync(binDir, { recursive: true });
   for (const [name, data] of Object.entries(files)) {
-    fs.writeFileSync(path.join(BIN_DIR, name), data);
+    fs.writeFileSync(path.join(binDir, name), data);
   }
-  fs.chmodSync(BIN, 0o755);
+  fs.chmodSync(path.join(binDir, 'xray'), 0o755);
 }
 
 async function ensureXray(retries = 3) {
-  if (fs.existsSync(BIN)) return BIN;
+  const binDir = getBinDir();
+  const bin = path.join(binDir, 'xray');
+  if (fs.existsSync(bin)) return bin;
   let lastErr;
   for (let i = 1; i <= retries; i++) {
     try {
       console.log(`[xray] downloading Xray-core ${XRAY_VERSION} (attempt ${i})...`);
-      await downloadOnce();
+      await downloadOnce(binDir);
       console.log('[xray] ready');
-      return BIN;
+      return bin;
     } catch (e) {
       lastErr = e;
       console.warn('[xray] download failed:', e.message);
@@ -123,4 +161,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { ensureXray, XRAY_VERSION, BIN_DIR };
+module.exports = { ensureXray, XRAY_VERSION, getBinDir };
