@@ -68,6 +68,7 @@ function vlessLink(host) {
   const params = new URLSearchParams({
     encryption: 'none',
     security: 'tls',
+    sni: host,
     type: 'ws',
     host,
     path: WS_PATH,
@@ -103,7 +104,9 @@ const server = http.createServer((req, res) => {
 server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname !== WS_PATH) return socket.destroy();
+  socket.setNoDelay(true);
   const upstream = net.connect(XRAY_PORT, '127.0.0.1', () => {
+    upstream.setNoDelay(true);
     const lines = [`${req.method} ${req.url} HTTP/${req.httpVersion}`];
     for (let i = 0; i < req.rawHeaders.length; i += 2) {
       lines.push(`${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}`);
@@ -117,11 +120,25 @@ server.on('upgrade', (req, socket, head) => {
   socket.on('error', () => upstream.destroy());
 });
 
-async function main() {
-  const bin = await ensureXray();
-  const configFile = writeConfig();
-  startXray(bin, configFile);
+async function bootXray() {
+  // 内核下载失败不退出进程：外壳先活着（订阅页可访问、平台健康检查能过），
+  // 后台每 30 秒重试，下载成功后自动拉起 Xray。
+  for (;;) {
+    try {
+      const bin = await ensureXray();
+      startXray(bin, writeConfig());
+      return;
+    } catch (e) {
+      console.error('[xray] boot failed, retry in 30s:', e.message);
+      await new Promise((r) => setTimeout(r, 30000));
+    }
+  }
+}
+
+function main() {
+  // 先监听端口再下载内核：首次部署下载约 35MB 期间平台健康检查不会判失败。
   server.listen(PORT, () => console.log(`[http] listening on ${PORT}`));
+  bootXray();
 }
 
 process.on('SIGTERM', () => {
@@ -129,7 +146,4 @@ process.on('SIGTERM', () => {
   process.exit(0);
 });
 
-main().catch((e) => {
-  console.error('启动失败:', e.message);
-  process.exit(1);
-});
+main();
