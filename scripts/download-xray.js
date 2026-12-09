@@ -1,14 +1,15 @@
 // 下载并解压官方 Xray-core 二进制（固定版本，校验 SHA256）。
 // 零依赖：只用 Node 内置模块，构建环境和运行环境都能跑。
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const https = require('https');
 const crypto = require('crypto');
 const zlib = require('zlib');
 
 const XRAY_VERSION = 'v26.11.9';
-const ROOT = path.join(__dirname, '..');
-const BIN_DIR = path.join(ROOT, 'xray');
+// Enzonic 等平台运行时文件系统只读，内核和配置必须放临时目录
+const BIN_DIR = path.join(os.tmpdir(), 'freexraynode-xray');
 const BIN = path.join(BIN_DIR, 'xray');
 
 function assetName() {

@@ -20,7 +20,7 @@
 1. 点这个直链下载部署包 zip：[FreeXrayNode-main.zip](https://github.com/KJGX66F/FreeXrayNode/archive/refs/heads/main.zip)
 2. 打开 Enzonic 控制台 → **New project** → 选择上传 zip，把刚下载的文件拖进去
 3. 添加环境变量：名字填 `UUID`，值填你刚才生成的 UUID
-4. 点部署。第一次部署会自动下载官方 Xray-core 内核（约 35MB，校验官方 SHA256），多等一两分钟
+4. 点部署。部署后会自动下载官方 Xray-core 内核（约 35MB，校验官方 SHA256），多等一两分钟
 5. 以后上传新版本后，记得点 **Promote to production** 才会生效
 
 ## 方式二：连接 GitHub（适合想自动更新的）
