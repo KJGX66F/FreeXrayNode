@@ -151,6 +151,19 @@ async function downloadOnce(binDir) {
 }
 
 async function ensureXray(retries = 3) {
+  // 优先用构建时打包进产物的内核：Enzonic 运行时可写目录全是 noexec，
+  // 只有产物目录可能允许执行。先实测能跑再用。
+  const bakedDir = path.join(process.cwd(), 'xray');
+  const bakedBin = path.join(bakedDir, 'xray');
+  if (fs.existsSync(bakedBin)) {
+    const r = spawnSync(bakedBin, ['version'], { timeout: 10000 });
+    if (!r.error && r.status === 0) {
+      cachedBinDir = bakedDir;
+      console.log('[xray] using baked-in binary', bakedBin);
+      return bakedBin;
+    }
+    console.warn('[xray] baked-in binary not executable:', r.error ? r.error.code : 'status ' + r.status);
+  }
   const binDir = getBinDir();
   const bin = path.join(binDir, 'xray');
   if (fs.existsSync(bin)) return bin;
@@ -171,8 +184,15 @@ async function ensureXray(retries = 3) {
 }
 
 if (require.main === module) {
-  // postinstall 调用：失败不阻断安装，运行时 server.js 会再下载
-  ensureXray(2).catch((e) => {
+  // postinstall（构建阶段）：把内核下载到项目目录打包进产物，
+  // 运行时只读+noexec 的平台只能靠这份。失败不阻断安装。
+  const binDir = path.join(process.cwd(), 'xray');
+  (async () => {
+    if (fs.existsSync(path.join(binDir, 'xray'))) return;
+    console.log(`[xray] downloading Xray-core ${XRAY_VERSION} into project dir...`);
+    await downloadOnce(binDir);
+    console.log('[xray] ready (baked into build artifact)');
+  })().catch((e) => {
     console.warn('[xray] postinstall download skipped:', e.message);
     process.exit(0);
   });

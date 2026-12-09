@@ -40,9 +40,9 @@ function writeConfig() {
     ],
     outbounds: [{ protocol: 'freedom', tag: 'direct' }],
   };
-  const binDir = getBinDir();
-  const file = path.join(binDir, 'config.json');
-  fs.mkdirSync(binDir, { recursive: true });
+  // 配置文件写临时目录：内核目录在只读产物里时也写得进去
+  const os = require('os');
+  const file = path.join(os.tmpdir(), 'freexraynode-config.json');
   fs.writeFileSync(file, JSON.stringify(config, null, 2));
   return file;
 }
