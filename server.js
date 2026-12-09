@@ -91,6 +91,9 @@ const DEFAULT_YX = [
   // 优选域名：第三方维护，解析到优选 CF 入口，省得自己挑 IP
   'cf.090227.xyz:443', 'cf.877774.xyz:443', 'cf.515188.xyz:443', 'cf.345673.xyz:443',
   'cdn.2020111.xyz:443', 'www.visa.com.sg:443', 'www.shopify.com:443', 'www.udemy.com:443',
+  'cloudflare.seeck.cn:443', 'ctcc.cloudflare.seeck.cn:443', 'cmcc.cloudflare.seeck.cn:443',
+  'cucc.cloudflare.seeck.cn:443', 'shopify.com:443', 'nexusmods.com:443', 'store.ubi.com:443',
+  'hk443.018881.xyz:443', 'jp443.018881.xyz:443',
 ];
 
 function buildNodes(host) {
