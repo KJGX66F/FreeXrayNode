@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { ensureXray, BIN_DIR } = require('./scripts/download-xray');
+const { HOME_PAGE } = require('./home');
 
 const UUID = (process.env.UUID || process.env.U || process.env.u || '').trim();
 const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -97,7 +98,7 @@ const server = http.createServer((req, res) => {
     );
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-  res.end('<!doctype html><title>It works</title><p>It works.</p>');
+  res.end(HOME_PAGE);
 });
 
 // WebSocket 转发：只放行带 UUID 路径的连接，其余直接断开
