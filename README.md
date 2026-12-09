@@ -41,7 +41,7 @@
 https://你的项目名.enzonic.dev/你的UUID/sub
 ```
 
-把这条加到 v2rayN / v2rayNG 的订阅里，更新订阅能看到 **37 个节点**（1 个直连 + 36 个 Cloudflare 优选入口），全选测速，挑延迟最低的用，一个抖了换下一个。Clash / mihomo 用户在订阅链接后面加 `?target=clash`，sing-box 加 `?target=singbox`，带自动选择组。浏览器打开 `https://你的项目名.enzonic.dev/你的UUID` 也能看到全部订阅链接。
+把这条加到 v2rayN / v2rayNG 的订阅里，更新订阅能看到 **45 个节点**（1 个直连 + 36 个 Cloudflare 优选 IP + 8 个优选域名），全选测速，挑延迟最低的用，一个抖了换下一个。Clash / mihomo 用户在订阅链接后面加 `?target=clash`，sing-box 加 `?target=singbox`，带自动选择组。浏览器打开 `https://你的项目名.enzonic.dev/你的UUID` 也能看到全部订阅链接。
 
 ## 为什么稳定快速
 
