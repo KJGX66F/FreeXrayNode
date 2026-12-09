@@ -8,13 +8,13 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { ensureXray, BIN_DIR } = require('./scripts/download-xray');
 
-const UUID = (process.env.u || process.env.UUID || '').trim();
+const UUID = (process.env.UUID || process.env.U || process.env.u || '').trim();
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const XRAY_PORT = 10000;
 const WS_PATH = '/' + UUID;
 
 if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(UUID)) {
-  console.error('环境变量 u 必须是合法 UUID，请在平台控制台添加：名字 u，值填你的 UUID');
+  console.error('环境变量 UUID 必须是合法 UUID，请在平台控制台添加：名字 UUID，值填你的 UUID');
   process.exit(1);
 }
 

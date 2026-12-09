@@ -19,7 +19,7 @@
 
 1. 点这个直链下载部署包 zip：[FreeXrayNode-main.zip](https://github.com/KJGX66F/FreeXrayNode/archive/refs/heads/main.zip)
 2. 打开 Enzonic 控制台 → **New project** → 选择上传 zip，把刚下载的文件拖进去
-3. 添加环境变量：名字填 `u`，值填你刚才生成的 UUID（**名字必须是 `u`**）
+3. 添加环境变量：名字填 `UUID`，值填你刚才生成的 UUID
 4. 点部署。第一次部署会自动下载官方 Xray-core 内核（约 35MB，校验官方 SHA256），多等一两分钟
 5. 以后上传新版本后，记得点 **Promote to production** 才会生效
 
@@ -30,7 +30,7 @@
 1. 打开本仓库，点右上角 **Fork**，把仓库复制到你自己账号下
 2. 打开 Enzonic 控制台 → **New project** → 选择连接 GitHub，按提示授权 Enzonic 的 GitHub App
 3. 选择你刚 Fork 的那个仓库
-4. 添加环境变量：名字填 `u`，值填你的 UUID，然后部署
+4. 添加环境变量：名字填 `UUID`，值填你的 UUID，然后部署
 5. 以后本仓库更新了，去你的 Fork 页面点 **Sync fork**，Enzonic 会自动重新部署新版
 
 ## 拿到订阅链接
@@ -54,7 +54,7 @@ https://你的项目名.enzonic.dev/你的UUID/sub
 ## 注意事项
 
 - **不要自己添加名为 `HOST` 的环境变量**，平台占用了这个名字
-- 环境变量只填 `u` 一个就够了，其他全部默认
+- 环境变量只填 `UUID` 一个就够了，其他全部默认
 - 免费版闲置 15 分钟会休眠，唤醒后第一次连接会慢几秒，属于正常现象
 - 免费版每月 150GB 流量，日常使用足够，别拿来跑大流量下载
 - 订阅链接里有你的 UUID，等于节点密码，不要发到公开场合；泄露了就换一个 UUID 重新部署
