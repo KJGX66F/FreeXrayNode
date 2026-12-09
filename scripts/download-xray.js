@@ -16,13 +16,28 @@ let cachedBinDir = null;
 function probeDir(dir) {
   try {
     fs.mkdirSync(dir, { recursive: true });
+    // 优先复制系统小二进制测试执行（脚本探测依赖 /bin/sh 存在，极简镜像里可能没有）
+    const src = ['/bin/true', '/usr/bin/true', '/bin/ls', '/usr/bin/ls'].find((p) => fs.existsSync(p));
+    if (src) {
+      const probe = path.join(dir, '.exec-probe');
+      fs.copyFileSync(src, probe);
+      fs.chmodSync(probe, 0o755);
+      const r = spawnSync(probe, [], { timeout: 5000 });
+      fs.unlinkSync(probe);
+      if (!r.error && r.status === 0) return true;
+      console.warn(`[xray] probe ${dir}: exec failed ${r.error ? r.error.code : 'status ' + r.status}`);
+      return false;
+    }
     const probe = path.join(dir, '.exec-probe.sh');
     fs.writeFileSync(probe, '#!/bin/sh\nexit 0\n');
     fs.chmodSync(probe, 0o755);
     const r = spawnSync(probe, [], { timeout: 5000 });
     fs.unlinkSync(probe);
-    return !r.error && r.status === 0;
-  } catch {
+    if (!r.error && r.status === 0) return true;
+    console.warn(`[xray] probe ${dir}: exec failed ${r.error ? r.error.code : 'status ' + r.status}`);
+    return false;
+  } catch (e) {
+    console.warn(`[xray] probe ${dir}: ${e.code || e.message}`);
     return false;
   }
 }
@@ -31,11 +46,13 @@ function getBinDir() {
   const candidates = [
     path.join(process.cwd(), 'xray'),
     process.env.HOME ? path.join(process.env.HOME, '.cache', 'freexraynode-xray') : null,
+    os.homedir() ? path.join(os.homedir(), '.cache', 'freexraynode-xray') : null,
+    path.join(path.dirname(process.execPath), 'freexraynode-xray'),
     '/dev/shm/freexraynode-xray',
     path.join(os.tmpdir(), 'freexraynode-xray'),
     '/var/tmp/freexraynode-xray',
   ].filter(Boolean);
-  for (const dir of candidates) {
+  for (const dir of [...new Set(candidates)]) {
     if (probeDir(dir)) {
       cachedBinDir = dir;
       console.log('[xray] using dir', dir);
