@@ -1,0 +1,1 @@
+{"description":"Enzonic 免费平台 Xray 节点：Node 外壳 + 官方 Xray-core 内核，稳定快速","engines":{"node":">=18"},"main":"server.js","name":"free-xray-node","scripts":{"postinstall":"node scripts/download-xray.js","start":"node server.js"},"type":"commonjs","version":"1.0.0"}
